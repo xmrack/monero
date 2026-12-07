@@ -82,6 +82,11 @@ public:
         return wallet.m_pool_info_query_time;
     }
 
+    static void set_pool_query_time(tools::wallet2 &wallet, uint64_t time)
+    {
+        wallet.m_pool_info_query_time = time;
+    }
+
     static cryptonote::block genesis(tools::wallet2 &wallet)
     {
         cryptonote::block block;
@@ -232,6 +237,7 @@ TEST(wallet_pool, skips_confirmed_incoming_in_stale_snapshot)
     ASSERT_EQ(8, w.balance_all(true));
     pool_callback callback;
     w.callback(&callback);
+    wallet_pool_test::set_pool_query_time(w, 2);
 
     w.process_pool_state({std::make_tuple(tx, txid, false)});
     std::list<std::pair<crypto::hash, tools::wallet2::pool_payment_details>> pending;
@@ -239,6 +245,7 @@ TEST(wallet_pool, skips_confirmed_incoming_in_stale_snapshot)
     EXPECT_TRUE(pending.empty());
     EXPECT_EQ(0, callback.pool_receipts);
     EXPECT_EQ(8, w.balance_all(true));
+    EXPECT_EQ(2, wallet_pool_test::pool_query_time(w));
 }
 
 TEST(wallet_pool, processes_incoming_with_reused_output_key)
@@ -275,8 +282,10 @@ TEST(wallet_pool, processes_incoming_after_detach)
     const auto txid = cryptonote::get_transaction_hash(tx);
     wallet_pool_test::scan_transaction(w, tx);
     ASSERT_EQ(8, w.balance_all(true));
+    wallet_pool_test::set_pool_query_time(w, 2);
     wallet_pool_test::detach_incoming(w);
     ASSERT_EQ(0, w.balance_all(true));
+    EXPECT_EQ(0, wallet_pool_test::pool_query_time(w));
     pool_callback callback;
     w.callback(&callback);
 
@@ -998,7 +1007,7 @@ TEST(wallet_pool, retries_skipped_incoming_after_pool_only_query)
     ASSERT_EQ(1, txs.size());
     w.process_pool_state(txs);
     EXPECT_EQ(0, callback.pool_receipts);
-    EXPECT_EQ(0, wallet_pool_test::pool_query_time(w));
+    EXPECT_EQ(2, wallet_pool_test::pool_query_time(w));
     wallet_pool_test::detach_incoming(w);
     uint64_t fetched = 0;
     bool received = false;

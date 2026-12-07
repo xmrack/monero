@@ -4137,11 +4137,7 @@ void wallet2::process_pool_state(const std::vector<std::tuple<cryptonote::transa
         return it != m_pub_keys.end() && m_transfers.at(it->second).m_txid == tx_hash;
       });
     if (confirmed)
-    {
-      // a pool-only query can precede the wallet noticing a reorg
-      reset_pool_info_query_time();
       continue;
-    }
     process_new_transaction(tx_hash, tx, std::vector<uint64_t>(), 0, 0, now, false, true, double_spend_seen, {});
     m_scanned_pool_txs[0].insert(tx_hash);
     if (m_scanned_pool_txs[0].size() > 5000)
@@ -4609,6 +4605,8 @@ wallet2::detached_blockchain_data wallet2::detach_blockchain(uint64_t height, st
 {
   LOG_PRINT_L0("Detaching blockchain on height " << height);
   detached_blockchain_data dbd;
+  // detached txs may be back in the pool
+  reset_pool_info_query_time();
 
   size_t transfers_detached = 0;
 
